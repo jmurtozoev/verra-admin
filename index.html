@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Verra — рефералы</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6eb;--text:#1b1f24;--muted:#6b7280;--acc:#7c3aed;--ok:#059669;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;flex:1}main{max-width:1200px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);min-width:0}
+textarea{min-height:60px}button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5;cursor:default}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.tile b{display:block;font-size:22px}.tile span{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.off td{color:var(--muted)}
+code{background:#f1f0fb;padding:1px 6px;border-radius:5px}.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:#ecfdf5;color:var(--ok)}.pill.off{background:#f3f4f6;color:var(--muted)}
+#msg{min-height:20px;margin:0 0 10px}.err{color:var(--bad)}.okm{color:var(--ok)}.hidden{display:none}
+dialog{border:none;border-radius:12px;padding:0;width:min(560px,94vw)}dialog form{padding:18px}dialog h2{margin:0 0 12px;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}.muted{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Verra — реферальные партнёры</h1><button id="logout" class="hidden">Выйти</button></header>
+<main>
+<div id="login" class="card">
+  <p>Введите admin secret. Он хранится только в этой вкладке и пропадает при закрытии.</p>
+  <div class="row"><label style="flex:1">Admin secret<input id="secret" type="password" autocomplete="off"></label><button class="p" id="enter">Войти</button></div>
+</div>
+<div id="app" class="hidden">
+  <p id="msg"></p>
+  <div class="card row">
+    <label>С<input type="date" id="from"></label><label>По (не включая)<input type="date" id="to"></label>
+    <button id="reload" class="p">Обновить</button><button id="csv">Скачать CSV</button>
+    <span style="flex:1"></span><button id="add" class="p">+ Новый партнёр</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card tw"><table>
+    <thead><tr><th>Код</th><th>Имя</th><th>Тип</th><th>Статус</th><th class="n">Регистрации</th><th class="n">Онбординг</th><th class="n">Триал</th><th class="n">Оплатили</th><th class="n">Выручка, $ (оценка)</th><th>Вознаграждение</th><th class="n">К выплате</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table><p class="muted">Как считается: пользователь вводит код партнёра в приложении (онбординг или Профиль). Цифры — по дате привязки кода, «Оплатили» без sandbox и без активного триала.</p></div>
+</div>
+</main>
+<dialog id="dlg"><form method="dialog" id="f">
+  <h2 id="dt">Новый партнёр</h2>
+  <div class="grid2">
+    <label>Код (A–Z, 0–9, 3–20)<input name="code" required pattern="[A-Za-z0-9]{3,20}"></label>
+    <label>Тип<select name="kind"><option value="doctor">врач</option><option value="blogger">блогер</option><option value="partner">партнёр</option><option value="other">другое</option></select></label>
+    <label class="full">Имя<input name="name" required maxlength="120"></label>
+    <label class="full">Контакт (телефон, Telegram)<input name="contact" maxlength="200"></label>
+    <label>Вознаграждение<select name="reward_type"><option value="none">нет</option><option value="per_paid_user">фикс. за оплатившего</option><option value="percent_revenue">% от выручки</option></select></label>
+    <label>Размер<input name="reward_value" type="number" min="0" step="any" value="0"></label>
+    <label>Валюта (для фикс.)<input name="reward_currency" maxlength="3" value="UZS"></label>
+    <label>Бонус пользователю: дни триала (0 = нет)<input name="trial_days" type="number" min="0" max="365" value="0"></label>
+    <label class="full">Заметка<textarea name="note" maxlength="1000"></textarea></label>
+    <label><span><input type="checkbox" name="active" checked> активен</span></label>
+  </div>
+  <p id="ferr" class="err"></p>
+  <div class="row" style="justify-content:flex-end"><button value="cancel" formnovalidate>Отмена</button><button class="p" id="save" value="default">Сохранить</button></div>
+</form></dialog>
+<script>
+const API="https://noaasyhsxbcmbgdqwtdc.supabase.co/functions/v1/admin";
+const $=s=>document.querySelector(s);let rows=[],editing=null;
+const KIND={doctor:"врач",blogger:"блогер",partner:"партнёр",other:"другое"};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>Number(v||0).toLocaleString("ru-RU",{maximumFractionDigits:2});
+function msg(t,cls){$("#msg").textContent=t||"";$("#msg").className=cls||""}
+async function call(method,path,body,raw){
+  const r=await fetch(API+path,{method,headers:{"x-admin-secret":sessionStorage.getItem("vs")||"","content-type":"application/json"},body:body?JSON.stringify(body):undefined});
+  if(r.status===403){sessionStorage.removeItem("vs");show(false);throw new Error("Неверный admin secret")}
+  if(raw){if(!r.ok)throw new Error(await r.text());return r}
+  const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={error:t}}
+  if(!r.ok)throw new Error(d.error==="code_taken"?"Такой код уже занят":(d.error||t||r.status));return d}
+function range(){const q=new URLSearchParams();if($("#from").value)q.set("from",$("#from").value);if($("#to").value)q.set("to",$("#to").value);return q}
+async function load(){msg("Загрузка…");try{const d=await call("GET","/referrers?"+range());rows=d.referrers||[];render();msg("")}catch(e){msg(e.message,"err")}}
+function reward(r){if(r.reward_type==="per_paid_user")return num(r.reward_value)+" "+esc(r.reward_currency)+" / оплативший";if(r.reward_type==="percent_revenue")return num(r.reward_value)+"%";return"—"}
+function render(){
+  const s=k=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
+  $("#tiles").innerHTML=[["Партнёров",rows.length],["Регистрации",s("signups")],["Оплатили",s("paid")],["Выручка, $",num(s("revenue_usd_est"))]].map(([a,b])=>`<div class="tile"><b>${b}</b><span>${a}</span></div>`).join("");
+  $("#rows").innerHTML=rows.length?rows.map((r,i)=>`<tr class="${r.active?"":"off"}"><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td>${KIND[r.kind]||esc(r.kind)}</td><td><span class="pill ${r.active?"":"off"}">${r.active?"активен":"выключен"}</span></td><td class="n">${r.signups}</td><td class="n">${r.onboarded}</td><td class="n">${r.trials}</td><td class="n">${r.paid}</td><td class="n">${num(r.revenue_usd_est)}</td><td>${reward(r)}${r.user_reward&&r.user_reward.type==="trial_days"?`<div class="muted">+${r.user_reward.value} дн. триала пользователю</div>`:""}</td><td class="n">${num(r.bonus_due)} ${esc(r.bonus_currency||"")}</td><td><button data-i="${i}">Изменить</button></td></tr>`).join(""):`<tr><td colspan="12" class="muted">Партнёров пока нет — нажмите «+ Новый партнёр».</td></tr>`;
+}
+function open(r){editing=r||null;const f=$("#f");f.reset();$("#ferr").textContent="";$("#dt").textContent=r?"Партнёр "+r.code:"Новый партнёр";
+  f.code.disabled=!!r;if(r){f.code.value=r.code;f.name.value=r.name||"";f.kind.value=r.kind||"other";f.reward_type.value=r.reward_type||"none";f.reward_value.value=r.reward_value??0;f.reward_currency.value=r.reward_currency||"UZS";f.trial_days.value=r.user_reward&&r.user_reward.type==="trial_days"?r.user_reward.value:0;f.active.checked=!!r.active;f.note.value="";f.contact.value="";f.contact.placeholder=f.note.placeholder="пусто = не менять"}else{f.contact.placeholder=f.note.placeholder=""}
+  $("#dlg").showModal()}
+$("#f").addEventListener("submit",async e=>{
+  if(e.submitter&&e.submitter.value==="cancel")return;e.preventDefault();const f=e.target;
+  const td=parseInt(f.trial_days.value||"0",10);
+  const b={name:f.name.value,kind:f.kind.value,reward_type:f.reward_type.value,reward_value:Number(f.reward_value.value||0),reward_currency:f.reward_currency.value||"UZS",user_reward:td>0?{type:"trial_days",value:td}:{type:"none"},active:f.active.checked};
+  if(f.contact.value)b.contact=f.contact.value;if(f.note.value)b.note=f.note.value;
+  $("#save").disabled=true;try{if(editing)await call("PATCH","/referrers/"+editing.referrer_id,b);else await call("POST","/referrers",{...b,code:f.code.value});$("#dlg").close();msg(editing?"Сохранено":"Партнёр создан","okm");await load()}catch(err){$("#ferr").textContent=err.message}finally{$("#save").disabled=false}});
+$("#rows").addEventListener("click",e=>{const i=e.target.dataset.i;if(i!==undefined)open(rows[+i])});
+$("#add").onclick=()=>open(null);$("#reload").onclick=load;
+$("#csv").onclick=async()=>{try{const q=range();q.set("format","csv");const r=await call("GET","/referrers?"+q,null,true);const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download="verra-referrers.csv";a.click()}catch(e){msg(e.message,"err")}};
+function show(on){$("#login").classList.toggle("hidden",on);$("#app").classList.toggle("hidden",!on);$("#logout").classList.toggle("hidden",!on)}
+$("#enter").onclick=async()=>{sessionStorage.setItem("vs",$("#secret").value.trim());$("#secret").value="";show(true);await load()};
+$("#secret").addEventListener("keydown",e=>{if(e.key==="Enter")$("#enter").click()});
+$("#logout").onclick=()=>{sessionStorage.removeItem("vs");rows=[];show(false)};
+if(sessionStorage.getItem("vs")){show(true);load()}
+</script>
+</body>
+</html>
