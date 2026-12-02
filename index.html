@@ -31,6 +31,7 @@ dialog{border:none;border-radius:12px;padding:0;width:min(560px,94vw)}dialog for
 <div id="login" class="card">
   <p>Введите admin secret. Он хранится только в этой вкладке и пропадает при закрытии.</p>
   <div class="row"><label style="flex:1">Admin secret<input id="secret" type="password" autocomplete="off"></label><button class="p" id="enter">Войти</button></div>
+  <p id="lerr" class="err"></p>
 </div>
 <div id="app" class="hidden">
   <p id="msg"></p>
@@ -72,7 +73,7 @@ const num=v=>Number(v||0).toLocaleString("ru-RU",{maximumFractionDigits:2});
 function msg(t,cls){$("#msg").textContent=t||"";$("#msg").className=cls||""}
 async function call(method,path,body,raw){
   const r=await fetch(API+path,{method,headers:{"x-admin-secret":sessionStorage.getItem("vs")||"","content-type":"application/json"},body:body?JSON.stringify(body):undefined});
-  if(r.status===403){sessionStorage.removeItem("vs");show(false);throw new Error("Неверный admin secret")}
+  if(r.status===403){sessionStorage.removeItem("vs");show(false);$("#lerr").textContent="Неверный admin secret";throw new Error("Неверный admin secret")}
   if(raw){if(!r.ok)throw new Error(await r.text());return r}
   const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={error:t}}
   if(!r.ok)throw new Error(d.error==="code_taken"?"Такой код уже занят":(d.error||t||r.status));return d}
@@ -97,7 +98,7 @@ $("#rows").addEventListener("click",e=>{const i=e.target.dataset.i;if(i!==undefi
 $("#add").onclick=()=>open(null);$("#reload").onclick=load;
 $("#csv").onclick=async()=>{try{const q=range();q.set("format","csv");const r=await call("GET","/referrers?"+q,null,true);const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download="verra-referrers.csv";a.click()}catch(e){msg(e.message,"err")}};
 function show(on){$("#login").classList.toggle("hidden",on);$("#app").classList.toggle("hidden",!on);$("#logout").classList.toggle("hidden",!on)}
-$("#enter").onclick=async()=>{sessionStorage.setItem("vs",$("#secret").value.trim());$("#secret").value="";show(true);await load()};
+$("#enter").onclick=async()=>{$("#lerr").textContent="";sessionStorage.setItem("vs",$("#secret").value.trim());$("#secret").value="";show(true);await load()};
 $("#secret").addEventListener("keydown",e=>{if(e.key==="Enter")$("#enter").click()});
 $("#logout").onclick=()=>{sessionStorage.removeItem("vs");rows=[];show(false)};
 if(sessionStorage.getItem("vs")){show(true);load()}
